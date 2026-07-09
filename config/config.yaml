@@ -1,0 +1,10 @@
+paths:
+  simulator_dir: simulator
+  dashboard_dir: dashboard
+  telemetry_schema: config/telemetry_interface.json
+network:
+  host: 127.0.0.1
+  websocket_port: 8765
+  dashboard_port: 8000
+telemetry:
+  realtime_interval_seconds: 0.1

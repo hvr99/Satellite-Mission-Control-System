@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "messageTypes": ["register", "telemetry", "ack", "error"],
+  "roles": ["simulator", "dashboard"],
+  "telemetryFields": [
+    {"name": "packetId", "type": "integer"},
+    {"name": "timestamp", "type": "string"},
+    {"name": "altitude", "type": "number"},
+    {"name": "pressure", "type": "number"},
+    {"name": "temperature", "type": "number"},
+    {"name": "descentRate", "type": "number"},
+    {"name": "voltage", "type": "number"},
+    {"name": "latitude", "type": "number"},
+    {"name": "longitude", "type": "number"},
+    {"name": "gpsStatus", "type": "integer"},
+    {"name": "roll", "type": "number"},
+    {"name": "pitch", "type": "number"},
+    {"name": "yaw", "type": "number"},
+    {"name": "payloadSeparated", "type": "integer"},
+    {"name": "parachuteStatus", "type": "integer"}
+  ]
+}

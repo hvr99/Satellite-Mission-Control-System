@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CanSat Ground Control Station</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand-block">
+      <span class="status-dot"></span>
+      <div>
+        <h1>CanSat Ground Control Station</h1>
+        <p>Mission Dashboard - Mission Operations</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" id="start-telemetry-btn">Start Telemetry</button>
+      <button type="button" id="stop-telemetry-btn">Stop Telemetry</button>
+      <button type="button" id="connect-serial-btn">Connect Serial</button>
+      <button type="button" id="abort-btn" class="danger">Abort</button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="panel mission-panel">
+      <div class="panel-heading">
+        <h2>Mission Control</h2>
+        <span class="badge active">Standby</span>
+      </div>
+      <div class="mission-grid">
+        <div>
+          <span>Mission Time</span>
+          <strong id="mission-time">00:00:00</strong>
+        </div>
+        <div>
+          <span>Packet Count</span>
+          <strong id="packet-count">0000</strong>
+        </div>
+        <div>
+          <span>Mission Stage</span>
+          <strong id="flight-mode">IDLE</strong>
+        </div>
+        <div>
+          <span>Command Link</span>
+          <strong id="command-link">Ready</strong>
+        </div>
+        <div>
+          <span>Serial Link</span>
+          <strong id="serial-status">Disconnected</strong>
+        </div>
+        <div>
+          <span>Command Status</span>
+          <strong id="command-status">No command sent</strong>
+        </div>
+      </div>
+      <div class="command-strip">
+        <button type="button" id="sync-time-btn">Sync PC Time</button>
+        <button type="button" id="reset-packet-btn">Reset Packet</button>
+        <button type="button" id="manual-separation-btn">Manual Separation</button>
+        <button type="button" id="emergency-parachute-btn" class="danger">Emergency Parachute</button>
+        <button type="button" id="redundant-activation-btn">Redundant Activation</button>
+      </div>
+      <p class="browser-warning" id="serial-browser-warning">Web Serial works best in Chrome or Edge on localhost/HTTPS.</p>
+    </section>
+
+    <section class="panel error-panel">
+      <div class="panel-heading">
+        <h2>Error Codes</h2>
+        <span class="badge clear" id="fault-state-badge">Nominal</span>
+      </div>
+      <div class="error-code-box" id="error-code-box">
+        <span>Error Code</span>
+        <strong id="error-code-value">0000</strong>
+        <p id="fault-message">All systems normal</p>
+      </div>
+      <ul class="error-list" id="fault-list">
+        <li><span>D1</span>Descent rate nominal</li>
+        <li><span>D2</span>GPS available</li>
+        <li><span>D3</span>Payload separation pending</li>
+        <li><span>D4</span>Emergency parachute inactive</li>
+      </ul>
+    </section>
+
+    <section class="panel telemetry-card">
+      <div class="panel-heading">
+        <h2>Container Telemetry</h2>
+      </div>
+      <div class="metric-grid">
+        <div class="metric"><span>Altitude</span><strong id="container-altitude">-- m</strong></div>
+        <div class="metric"><span>Temperature</span><strong id="container-temperature">-- C</strong></div>
+        <div class="metric"><span>Pressure</span><strong id="container-pressure">-- kPa</strong></div>
+        <div class="metric"><span>Voltage</span><strong id="container-voltage">-- V</strong></div>
+      </div>
+    </section>
+
+    <section class="panel telemetry-card">
+      <div class="panel-heading">
+        <h2>Payload Telemetry</h2>
+      </div>
+      <div class="metric-grid">
+        <div class="metric"><span>Descent Rate</span><strong id="payload-descent-rate">-- m/s</strong></div>
+        <div class="metric"><span>GPS Status</span><strong id="payload-gps-status">--</strong></div>
+        <div class="metric"><span>Separation</span><strong id="payload-separated">--</strong></div>
+        <div class="metric"><span>Parachute</span><strong id="payload-parachute-status">--</strong></div>
+      </div>
+    </section>
+
+    <section class="panel graph-area">
+      <div class="panel-heading">
+        <h2>Real-Time Graphs</h2>
+        <button type="button" id="export-graph-btn">Export Graph</button>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <canvas id="altitude-chart"></canvas>
+        </div>
+        <div class="chart-card">
+          <canvas id="pressure-chart"></canvas>
+        </div>
+        <div class="chart-card">
+          <canvas id="temperature-chart"></canvas>
+        </div>
+        <div class="chart-card">
+          <canvas id="descent-rate-chart"></canvas>
+        </div>
+        <div class="chart-card wide-chart">
+          <canvas id="voltage-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel map-area">
+      <div class="panel-heading">
+        <h2>GPS Tracking Map</h2>
+        <span class="panel-note" id="gps-map-status">Waiting for GPS</span>
+      </div>
+      <div id="gps-map" class="gps-map"></div>
+    </section>
+
+    <section class="panel orientation-area">
+      <div class="panel-heading">
+        <h2>Orientation Visualization</h2>
+        <span class="panel-note">CSS 3D</span>
+      </div>
+      <div class="orientation-box">
+        <div class="orientation-scene">
+          <div class="horizon" id="horizon-model">
+            <div class="sky"></div>
+            <div class="ground"></div>
+            <div class="horizon-line"></div>
+          </div>
+          <div class="aircraft-reference"></div>
+        </div>
+        <div class="cube-scene">
+          <div class="orientation-cube" id="orientation-cube">
+            <span class="cube-face front">CanSat</span>
+            <span class="cube-face back"></span>
+            <span class="cube-face right"></span>
+            <span class="cube-face left"></span>
+            <span class="cube-face top"></span>
+            <span class="cube-face bottom"></span>
+          </div>
+        </div>
+        <div class="attitude-values">
+          <p>Roll <strong id="roll-value">-- deg</strong></p>
+          <p>Pitch <strong id="pitch-value">-- deg</strong></p>
+          <p>Yaw <strong id="yaw-value">-- deg</strong></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel video-area">
+      <div class="panel-heading">
+        <h2>Live Video Stream</h2>
+        <span class="badge muted" id="camera-status">OFFLINE</span>
+      </div>
+      <div class="camera-controls">
+        <select id="camera-select" aria-label="Camera selection">
+          <option value="">Loading cameras...</option>
+        </select>
+        <button type="button" id="start-camera-btn">Start Camera</button>
+        <button type="button" id="stop-camera-btn">Stop Camera</button>
+      </div>
+      <div class="video-placeholder">
+        <video id="camera-stream" autoplay playsinline muted></video>
+        <p id="camera-message">Camera stream placeholder</p>
+      </div>
+    </section>
+
+    <section class="panel log-area">
+      <div class="panel-heading">
+        <h2>Telemetry Log</h2>
+        <button type="button" id="export-csv-btn">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Packet</th>
+              <th>Altitude</th>
+              <th>Temp</th>
+              <th>GPS</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="telemetry-table-body">
+            <tr>
+              <td colspan="6">Waiting for telemetry...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

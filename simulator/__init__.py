@@ -1,0 +1,1 @@
+"""Satellite attitude simulator package."""
